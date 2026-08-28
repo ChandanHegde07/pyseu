@@ -11,7 +11,9 @@ class Formatter:
         self._stdout_buffer = []
 
     def format_event(self, event: TraceEvent) -> str | None:
-        if event.event_type == "call":
+        if event.event_type == "define":
+            return self._format_define(event)
+        elif event.event_type == "call":
             return self._format_call(event)
         elif event.event_type == "line":
             return self._format_line(event)
@@ -20,6 +22,10 @@ class Formatter:
         elif event.event_type == "exception":
             return self._format_exception(event)
         return None
+
+    def _format_define(self, event: TraceEvent) -> str:
+        indent = "  " * self._call_depth
+        return f"{indent}DEFINE {event.call_name}"
 
     def _format_call(self, event: TraceEvent) -> str:
         self._call_depth += 1

@@ -20,6 +20,7 @@ class PyseTracer:
         self._active = False
         self._pending: dict[int, TraceEvent] = {}
         self._frame_exception: dict[int, bool] = {}
+        self._class_body_frames: set[int] = set()
 
     def start(self, target_file: str):
         self._active = True
@@ -29,6 +30,7 @@ class PyseTracer:
         self.call_stack = []
         self._pending = {}
         self._frame_exception = {}
+        self._class_body_frames = set()
         sys.settrace(self._dispatch)
         linecache.checkcache(target_file)
 
@@ -69,8 +71,35 @@ class PyseTracer:
 
         return self._dispatch
 
+    def _is_class_definition(self, source_line: str) -> bool:
+        stripped = source_line.lstrip()
+        return stripped.startswith("class ") and stripped.endswith(":")
+
+    def _extract_class_name(self, source_line: str) -> str:
+        stripped = source_line.lstrip()
+        return stripped[6:].split("(")[0].split(":")[0].strip()
+
     def _on_call(self, frame: FrameType):
         frame_id = id(frame)
+        source_line = self._get_source_line(frame)
+
+        if self._is_class_definition(source_line):
+            class_name = self._extract_class_name(source_line)
+
+            event = TraceEvent(
+                event_type="define",
+                line_no=frame.f_lineno,
+                source_line=source_line,
+                call_name=class_name,
+                scope="local",
+            )
+            self.trace_callback(event)
+
+            self._class_body_frames.add(frame_id)
+            current_locals = self._capture_locals(frame)
+            self.frame_states[frame_id] = _deep_copy_state(current_locals)
+            return self._dispatch
+
         func_name = frame.f_code.co_name
 
         args_info: dict[str, str] = {}
@@ -78,7 +107,7 @@ class PyseTracer:
         varnames = frame.f_code.co_varnames
         for i in range(argcount):
             name = varnames[i]
-            if name in frame.f_locals:
+            if name != "self" and name in frame.f_locals:
                 args_info[name] = _safe_repr(frame.f_locals[name])
 
         self.frame_call_names[frame_id] = func_name
@@ -89,7 +118,7 @@ class PyseTracer:
             event = TraceEvent(
                 event_type="call",
                 line_no=frame.f_lineno,
-                source_line=self._get_source_line(frame),
+                source_line=source_line,
                 call_name=func_name,
                 call_args=args_info,
                 scope="local",
@@ -103,6 +132,18 @@ class PyseTracer:
 
     def _on_line(self, frame: FrameType):
         frame_id = id(frame)
+        source_line = self._get_source_line(frame)
+
+        if frame_id in self._class_body_frames:
+            current_locals = self._capture_locals(frame)
+            self.frame_states[frame_id] = _deep_copy_state(current_locals)
+            return self._dispatch
+
+        if self._is_class_definition(source_line):
+            current_locals = self._capture_locals(frame)
+            self.frame_states[frame_id] = _deep_copy_state(current_locals)
+            return self._dispatch
+
         current_locals = self._capture_locals(frame)
         old_state = self.frame_states.get(frame_id, {})
 
@@ -117,7 +158,7 @@ class PyseTracer:
         self._pending[frame_id] = TraceEvent(
             event_type="line",
             line_no=frame.f_lineno,
-            source_line=self._get_source_line(frame),
+            source_line=source_line,
             changes=[],
             scope="local",
         )
@@ -126,6 +167,17 @@ class PyseTracer:
 
     def _on_return(self, frame: FrameType, return_value: Any):
         frame_id = id(frame)
+
+        if frame_id in self._class_body_frames:
+            self._class_body_frames.discard(frame_id)
+            self._pending.pop(frame_id, None)
+            self.frame_states.pop(frame_id, None)
+            self.frame_call_names.pop(frame_id, None)
+            self._frame_exception.pop(frame_id, None)
+            if self.call_stack and self.call_stack[-1] == frame_id:
+                self.call_stack.pop()
+            return self._dispatch
+
         func_name = self.frame_call_names.get(frame_id, frame.f_code.co_name)
 
         if frame_id in self._pending:

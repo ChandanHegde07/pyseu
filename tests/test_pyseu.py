@@ -202,3 +202,104 @@ class TestEdgeCases:
         )
         assert result.returncode != 0
         assert "file not found" in result.stdout
+
+
+class TestCLI:
+    def test_version(self):
+        result = subprocess.run(
+            [sys.executable, "-m", "pyseu", "--version"],
+            capture_output=True,
+            text=True,
+        )
+        assert result.returncode == 0
+        assert "pyseu 0.1.2" in result.stdout
+
+    def test_help(self):
+        result = subprocess.run(
+            [sys.executable, "-m", "pyseu", "-h"],
+            capture_output=True,
+            text=True,
+        )
+        assert result.returncode == 0
+        assert "Usage: pyseu" in result.stdout
+
+    def test_help_long(self):
+        result = subprocess.run(
+            [sys.executable, "-m", "pyseu", "--help"],
+            capture_output=True,
+            text=True,
+        )
+        assert result.returncode == 0
+        assert "Usage: pyseu" in result.stdout
+
+
+class TestCleanRepresentations:
+    def test_function_no_memory_address(self):
+        code, out, err = run_pyseu(
+            "def foo():\n    pass\nx = foo\n"
+        )
+        assert code == 0
+        assert " at 0x" not in out
+        assert "<function foo>" in out
+
+    def test_class_instance_no_memory_address(self):
+        code, out, err = run_pyseu(
+            "class MyClass:\n    pass\nobj = MyClass()\n"
+        )
+        assert code == 0
+        assert " at 0x" not in out
+        assert "<MyClass instance>" in out
+
+    def test_class_definition_define(self):
+        code, out, err = run_pyseu(
+            "class Solution:\n    pass\n"
+        )
+        assert code == 0
+        assert "DEFINE Solution" in out
+
+    def test_class_with_method(self):
+        code, out, err = run_pyseu(
+            "class Solution:\n    def maxProfit(self):\n        return 1\nobj = Solution()\nresult = obj.maxProfit()\n"
+        )
+        assert code == 0
+        assert "DEFINE Solution" in out
+        assert "result: None → 1" in out
+        assert "CALL maxProfit()" in out
+        assert "RETURN maxProfit → 1" in out
+
+    def test_nested_class(self):
+        code, out, err = run_pyseu(
+            "class Outer:\n    class Inner:\n        pass\n"
+        )
+        assert code == 0
+        assert "DEFINE Outer" in out
+        assert "DEFINE Inner" in out
+
+
+class TestDictionaries:
+    def test_dict_creation(self):
+        code, out, err = run_pyseu("d = {'a': 1, 'b': 2}\n")
+        assert code == 0
+        assert "d: None →" in out
+
+    def test_dict_modification(self):
+        code, out, err = run_pyseu("d = {}\nd['key'] = 'value'\n")
+        assert code == 0
+        assert "'key'" in out
+
+    def test_dict_update(self):
+        code, out, err = run_pyseu("d = {'a': 1}\nd['a'] = 2\n")
+        assert code == 0
+
+
+class TestReturnValues:
+    def test_function_return_none(self):
+        code, out, err = run_pyseu("def foo():\n    pass\nresult = foo()\n")
+        assert code == 0
+        assert "RETURN foo → None" in out
+
+    def test_function_return_string(self):
+        code, out, err = run_pyseu("def greet():\n    return 'hello'\nresult = greet()\n")
+        assert code == 0
+        assert "RETURN greet → 'hello'" in out
+        assert "result: None → 'hello'" in out

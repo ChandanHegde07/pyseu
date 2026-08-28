@@ -12,7 +12,7 @@ class StateChange:
 
 @dataclass
 class TraceEvent:
-    event_type: str  # "line", "call", "return", "exception"
+    event_type: str  # "line", "call", "return", "exception", "define"
     line_no: int
     source_line: str
     changes: list[StateChange] = field(default_factory=list)

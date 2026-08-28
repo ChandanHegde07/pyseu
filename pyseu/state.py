@@ -1,5 +1,6 @@
 import copy
 import json
+import re
 from typing import Any
 
 from pyseu.events import StateChange
@@ -8,6 +9,17 @@ from pyseu.events import StateChange
 def _safe_repr(value: Any) -> str:
     try:
         r = repr(value)
+
+        if r.startswith("<function ") and " at 0x" in r:
+            r = re.sub(r" at 0x[0-9a-fA-F]+", "", r)
+
+        if " object at 0x" in r:
+            match = re.match(r"<([a-zA-Z_][a-zA-Z0-9_.]+) object at 0x", r)
+            if match:
+                class_path = match.group(1)
+                class_name = class_path.split(".")[-1]
+                r = f"<{class_name} instance>"
+
         if len(r) > 200:
             r = r[:197] + "..."
         return r

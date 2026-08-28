@@ -28,6 +28,18 @@ Run any Python program with:
 pyseu program.py
 ```
 
+Show the version:
+
+```bash
+pyseu --version
+```
+
+Show help:
+
+```bash
+pyseu -h
+```
+
 ## Example
 
 Given `example.py`:
@@ -57,6 +69,52 @@ Pyseu — Python Execution State Explorer
     z: None → 30
 [4] print(z)
     PROGRAM OUTPUT: 30
+Execution completed successfully.
+```
+
+### Class Example
+
+Given `stock.py`:
+
+```python
+class Solution:
+    def maxProfit(self, prices):
+        min_price = prices[0]
+        max_profit = 0
+        for price in prices:
+            if price < min_price:
+                min_price = price
+            profit = price - min_price
+            if profit > max_profit:
+                max_profit = profit
+        return max_profit
+
+prices = [7, 1, 5, 3, 6, 4]
+solution = Solution()
+result = solution.maxProfit(prices)
+print(result)
+```
+
+Output:
+
+```
+Pyseu — Python Execution State Explorer
+DEFINE Solution
+[10] prices = [7, 1, 5, 3, 6, 4]
+    prices: None → [7, 1, 5, 3, 6, 4]
+[12] solution = Solution()
+    solution: None → <Solution instance>
+CALL maxProfit(prices=[7, 1, 5, 3, 6, 4])
+  [3]         min_price = prices[0]
+      min_price: None → 7
+  [4]         max_profit = 0
+      max_profit: None → 0
+  ...
+  [15]         return max_profit
+RETURN maxProfit → 5
+[13] result = solution.maxProfit(prices)
+    result: None → 5
+    PROGRAM OUTPUT: 5
 Execution completed successfully.
 ```
 
@@ -142,9 +200,9 @@ python -m twine check dist/*
 
 ## Project Status
 
-Current release: v0.1.0
+Current release: v0.1.2
 
-Pyseu v0.1.0 is the initial public release focused on reliable Python execution tracing and runtime state observation.
+Pyseu v0.1.2 is a polish and reliability release with cleaner output formatting and improved runtime object representations.
 
 The project intentionally keeps its scope small. Future development will be driven by real usage and practical developer needs.
 
