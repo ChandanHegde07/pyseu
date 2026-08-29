@@ -1,3 +1,6 @@
+import re
+
+from pyseu.color import Colors, get_color_support
 from pyseu.events import TraceEvent, StateChange
 
 
@@ -25,7 +28,9 @@ class Formatter:
 
     def _format_define(self, event: TraceEvent) -> str:
         indent = "  " * self._call_depth
-        return f"{indent}DEFINE {event.call_name}"
+        colors = get_color_support()
+        name = colors.colorize(event.call_name, Colors.CYAN)
+        return f"{indent}DEFINE {name}"
 
     def _format_call(self, event: TraceEvent) -> str:
         self._call_depth += 1
@@ -33,28 +38,47 @@ class Formatter:
             f"{k}={v}" for k, v in event.call_args.items()
         )
         indent = "  " * (self._call_depth - 1)
-        return f"{indent}CALL {event.call_name}({args_str})"
+        colors = get_color_support()
+        name = colors.colorize(event.call_name, Colors.CYAN)
+        return f"{indent}CALL {name}({args_str})"
 
     def _format_line(self, event: TraceEvent) -> str:
         indent = "  " * self._call_depth
+        colors = get_color_support()
         lines = [f"{indent}[{event.line_no}] {event.source_line}"]
         for change in event.changes:
-            lines.append(
-                f"{indent}    {change.name}: {change.old_value} → {change.new_value}"
-            )
+            change_line = self._format_change(change, indent, colors)
+            lines.append(change_line)
         return "\n".join(lines)
+
+    def _format_change(self, change: StateChange, indent: str, colors) -> str:
+        name = change.name
+        old_val = str(change.old_value)
+        new_val = str(change.new_value)
+
+        if change.old_value is None:
+            new_colored = colors.colorize(new_val, Colors.GREEN)
+            return f"{indent}    {name}: None → {new_colored}"
+        else:
+            new_colored = colors.colorize(new_val, Colors.YELLOW)
+            return f"{indent}    {name}: {old_val} → {new_colored}"
 
     def _format_return(self, event: TraceEvent) -> str:
         indent = "  " * max(0, self._call_depth - 1)
         self._call_depth = max(0, self._call_depth - 1)
-        return f"{indent}RETURN {event.call_name} → {event.return_value}"
+        colors = get_color_support()
+        name = colors.colorize(event.call_name, Colors.CYAN)
+        return f"{indent}RETURN {name} → {event.return_value}"
 
     def _format_exception(self, event: TraceEvent) -> str:
         indent = "  " * self._call_depth
+        colors = get_color_support()
+        error_header = colors.colorize("EXECUTION ERROR", Colors.RED)
+        error_type = colors.colorize(f"{event.exception_type}: {event.exception}", Colors.RED)
         return (
             f"{indent}[{event.line_no}] {event.source_line}\n"
-            f"{indent}EXECUTION ERROR\n"
-            f"{indent}{event.exception_type}: {event.exception}\n"
+            f"{indent}{error_header}\n"
+            f"{indent}{error_type}\n"
             f"{indent}Line: {event.line_no}\n"
             f"{indent}Execution failed."
         )

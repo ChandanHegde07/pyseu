@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 
 
-def run_pyseu(source: str) -> tuple[int, str, str]:
+def run_pyseu(source: str, no_color: bool = False) -> tuple[int, str, str]:
     """Run pyseu on a source file and return (exit_code, stdout, stderr)."""
     with tempfile.NamedTemporaryFile(mode="w", suffix=".py", delete=False) as f:
         f.write(source)
@@ -13,8 +13,12 @@ def run_pyseu(source: str) -> tuple[int, str, str]:
         fname = f.name
 
     try:
+        cmd = [sys.executable, "-m", "pyseu"]
+        if no_color:
+            cmd.append("--no-color")
+        cmd.append(fname)
         result = subprocess.run(
-            [sys.executable, "-m", "pyseu", fname],
+            cmd,
             capture_output=True,
             text=True,
             timeout=10,
@@ -212,7 +216,7 @@ class TestCLI:
             text=True,
         )
         assert result.returncode == 0
-        assert "pyseu 0.1.2" in result.stdout
+        assert "pyseu 0.1.3" in result.stdout
 
     def test_help(self):
         result = subprocess.run(
@@ -222,6 +226,7 @@ class TestCLI:
         )
         assert result.returncode == 0
         assert "Usage: pyseu" in result.stdout
+        assert "--no-color" in result.stdout
 
     def test_help_long(self):
         result = subprocess.run(
@@ -231,6 +236,15 @@ class TestCLI:
         )
         assert result.returncode == 0
         assert "Usage: pyseu" in result.stdout
+
+    def test_no_color_flag(self):
+        result = subprocess.run(
+            [sys.executable, "-m", "pyseu", "--no-color", "--version"],
+            capture_output=True,
+            text=True,
+        )
+        assert result.returncode == 0
+        assert "pyseu 0.1.3" in result.stdout
 
 
 class TestCleanRepresentations:
@@ -303,3 +317,96 @@ class TestReturnValues:
         assert code == 0
         assert "RETURN greet → 'hello'" in out
         assert "result: None → 'hello'" in out
+
+
+class TestColorOutput:
+    """Tests for terminal color support."""
+
+    def test_no_color_flag(self):
+        code, out, err = run_pyseu("x = 10\n", no_color=True)
+        assert code == 0
+        assert "\033[" not in out
+        assert "[1] x = 10" in out
+        assert "x: None → 10" in out
+
+    def test_no_color_new_variable(self):
+        code, out, err = run_pyseu("x = 10\n", no_color=True)
+        assert code == 0
+        assert "\033[" not in out
+        assert "x: None → 10" in out
+
+    def test_no_color_changed_variable(self):
+        code, out, err = run_pyseu("x = 1\nx = 2\n", no_color=True)
+        assert code == 0
+        assert "\033[" not in out
+        assert "x: 1 → 2" in out
+
+    def test_no_color_function_call(self):
+        code, out, err = run_pyseu("def foo():\n    pass\nfoo()\n", no_color=True)
+        assert code == 0
+        assert "\033[" not in out
+        assert "CALL foo()" in out
+
+    def test_no_color_exception(self):
+        code, out, err = run_pyseu("x = 10 / 0\n", no_color=True)
+        assert code != 0
+        assert "\033[" not in out
+        assert "EXECUTION ERROR" in out
+        assert "ZeroDivisionError" in out
+
+    def test_redirected_output_no_ansi(self):
+        code, out, err = run_pyseu("x = 10\ny = 20\n")
+        assert code == 0
+        assert "\033[" not in out
+
+    def test_no_color_with_classes(self):
+        code, out, err = run_pyseu(
+            "class Foo:\n    pass\nobj = Foo()\n", no_color=True
+        )
+        assert code == 0
+        assert "\033[" not in out
+        assert "DEFINE Foo" in out
+
+    def test_no_color_with_loops(self):
+        code, out, err = run_pyseu(
+            "total = 0\nfor i in range(3):\n    total += i\n", no_color=True
+        )
+        assert code == 0
+        assert "\033[" not in out
+        assert "total: 0 → 1" in out
+
+
+class TestColorModule:
+    """Tests for the color module directly."""
+
+    def test_colorize_when_enabled(self):
+        from pyseu.color import ColorSupport, Colors
+
+        cs = ColorSupport(force_color=True)
+        result = cs.colorize("test", Colors.GREEN)
+        assert "\033[32m" in result
+        assert "test" in result
+        assert "\033[0m" in result
+
+    def test_colorize_when_disabled(self):
+        from pyseu.color import ColorSupport, Colors
+
+        cs = ColorSupport(force_color=False)
+        result = cs.colorize("test", Colors.GREEN)
+        assert result == "test"
+
+    def test_colorize_disabled_no_ansi(self):
+        from pyseu.color import ColorSupport, Colors
+
+        cs = ColorSupport(force_color=False)
+        result = cs.colorize("hello", Colors.RED)
+        assert "\033[" not in result
+
+    def test_enabled_property(self):
+        from pyseu.color import ColorSupport
+
+        cs_on = ColorSupport(force_color=True)
+        assert cs_on.enabled is True
+
+        cs_off = ColorSupport(force_color=False)
+        assert cs_off.enabled is False
