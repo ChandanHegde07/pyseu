@@ -40,6 +40,12 @@ Show help:
 pyseu -h
 ```
 
+Disable colored output:
+
+```bash
+pyseu --no-color program.py
+```
+
 ## Example
 
 Given `example.py`:
@@ -163,6 +169,7 @@ Pyseu uses Python's runtime tracing capabilities and standard library rather tha
 * Loop and conditional tracing
 * Mutable object state tracking
 * Clear exception reporting
+* Semantic terminal colors (auto-detected, disable with `--no-color`)
 * Fully local execution
 * No web service required
 * No third-party runtime dependencies
@@ -200,9 +207,9 @@ python -m twine check dist/*
 
 ## Project Status
 
-Current release: v0.1.2
+Current release: v0.1.3
 
-Pyseu v0.1.2 is a polish and reliability release with cleaner output formatting and improved runtime object representations.
+Pyseu v0.1.3 is a visual polish release that adds semantic terminal colors to make runtime state changes easier to identify. Colors are automatically detected and can be disabled with `--no-color`.
 
 The project intentionally keeps its scope small. Future development will be driven by real usage and practical developer needs.
 
