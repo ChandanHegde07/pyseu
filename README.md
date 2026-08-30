@@ -67,15 +67,18 @@ Output:
 
 ```
 Pyseu — Python Execution State Explorer
+────────────────────────────────────────
 [1] x = 10
-    x: None → 10
+    x   10
 [2] y = 20
-    y: None → 20
+    y   20
 [3] z = x + y
-    z: None → 30
+    z   30
+    OUTPUT    30
 [4] print(z)
-    PROGRAM OUTPUT: 30
+────────────────────────────────────────
 Execution completed successfully.
+────────────────────────────────────────
 ```
 
 ### Class Example
@@ -105,23 +108,35 @@ Output:
 
 ```
 Pyseu — Python Execution State Explorer
-DEFINE Solution
-[10] prices = [7, 1, 5, 3, 6, 4]
-    prices: None → [7, 1, 5, 3, 6, 4]
-[12] solution = Solution()
-    solution: None → <Solution instance>
-CALL maxProfit(prices=[7, 1, 5, 3, 6, 4])
-  [3]         min_price = prices[0]
-      min_price: None → 7
-  [4]         max_profit = 0
-      max_profit: None → 0
+────────────────────────────────────────
+DEFINE  Solution
+[18] prices = [7, 1, 5, 3, 6, 4]
+    prices   [7, 1, 5, 3, 6, 4]
+[20] solution = Solution()
+    solution   <Solution>
+CALL  maxProfit
+      prices = [7, 1, 5, 3, 6, 4]
+  [3] min_price = prices[0]
+      min_price   7
+  [4] max_profit = 0
+      max_profit   0
+  [6] for price in prices:
+      price   7
+  [7] if price < min_price:
+  [10] profit = price - min_price
+      profit   0
+  [12] if profit > max_profit:
   ...
-  [15]         return max_profit
-RETURN maxProfit → 5
-[13] result = solution.maxProfit(prices)
-    result: None → 5
-    PROGRAM OUTPUT: 5
+  [15] return max_profit
+       RETURN   5
+RETURN  maxProfit → 5
+[21] result = solution.maxProfit(prices)
+    result   5
+    OUTPUT    5
+[23] print(result)
+────────────────────────────────────────
 Execution completed successfully.
+────────────────────────────────────────
 ```
 
 ## What Pyseu Does
@@ -154,6 +169,8 @@ Pyseu
       ↓
 Execution + State Changes
       ↓
+Formatter
+      ↓
 Terminal Output
 ```
 
@@ -170,9 +187,24 @@ Pyseu uses Python's runtime tracing capabilities and standard library rather tha
 * Mutable object state tracking
 * Clear exception reporting
 * Semantic terminal colors (auto-detected, disable with `--no-color`)
+* Clean aligned output formatting
 * Fully local execution
 * No web service required
 * No third-party runtime dependencies
+
+## Color Scheme
+
+Pyseu uses semantic colors to make execution traces easier to read:
+
+| Color | Meaning |
+|-------|---------|
+| Green | New variables, successful output, completion |
+| Yellow | Changed variable values |
+| Cyan | Function calls and returns |
+| Red | Exceptions and errors |
+| Default | Source lines and informational text |
+
+Colors are automatically disabled when output is redirected to a file.
 
 ## Requirements
 
@@ -190,26 +222,26 @@ pip install -e .
 Run the test suite:
 
 ```bash
-python -m pytest
+python3 -m pytest
 ```
 
 Build the package:
 
 ```bash
-python -m build
+python3 -m build
 ```
 
 Check the package:
 
 ```bash
-python -m twine check dist/*
+python3 -m twine check dist/*
 ```
 
 ## Project Status
 
-Current release: v0.1.3
+Current release: v0.1.4
 
-Pyseu v0.1.3 is a visual polish release that adds semantic terminal colors to make runtime state changes easier to identify. Colors are automatically detected and can be disabled with `--no-color`.
+Pyseu v0.1.4 is a terminal UX and formatting release that transforms the execution trace into a cleaner, more readable experience with aligned output, better visual structure, and improved semantic colors.
 
 The project intentionally keeps its scope small. Future development will be driven by real usage and practical developer needs.
 

@@ -1,13 +1,24 @@
-import copy
 import json
 import re
 from typing import Any
 
 from pyseu.events import StateChange
 
+_MAX_VALUE_LEN = 60
+_MAX_COLLECTION_ITEMS = 6
+
 
 def _safe_repr(value: Any) -> str:
     try:
+        if callable(value):
+            qualname = getattr(value, "__qualname__", None)
+            if qualname:
+                return f"<function {qualname}>"
+            name = getattr(value, "__name__", None)
+            if name:
+                return f"<function {name}>"
+            return "<callable>"
+
         r = repr(value)
 
         if r.startswith("<function ") and " at 0x" in r:
@@ -18,13 +29,43 @@ def _safe_repr(value: Any) -> str:
             if match:
                 class_path = match.group(1)
                 class_name = class_path.split(".")[-1]
-                r = f"<{class_name} instance>"
+                return f"<{class_name}>"
+
+        r = _compact_value(r)
 
         if len(r) > 200:
             r = r[:197] + "..."
         return r
     except Exception:
         return "<unrepr-able>"
+
+
+def _compact_value(r: str) -> str:
+    if r.startswith("[") and r.endswith("]"):
+        inner = r[1:-1]
+        if ", " in inner:
+            items = inner.split(", ")
+            if len(items) > _MAX_COLLECTION_ITEMS:
+                shown = ", ".join(items[:_MAX_COLLECTION_ITEMS])
+                remaining = len(items) - _MAX_COLLECTION_ITEMS
+                return f"[{shown}, ... {remaining} more]"
+    elif r.startswith("(") and r.endswith(")"):
+        inner = r[1:-1]
+        if ", " in inner:
+            items = inner.split(", ")
+            if len(items) > _MAX_COLLECTION_ITEMS:
+                shown = ", ".join(items[:_MAX_COLLECTION_ITEMS])
+                remaining = len(items) - _MAX_COLLECTION_ITEMS
+                return f"({shown}, ... {remaining} more)"
+    elif r.startswith("{") and r.endswith("}"):
+        inner = r[1:-1]
+        if ", " in inner:
+            items = inner.split(", ")
+            if len(items) > _MAX_COLLECTION_ITEMS:
+                shown = ", ".join(items[:_MAX_COLLECTION_ITEMS])
+                remaining = len(items) - _MAX_COLLECTION_ITEMS
+                return f"{{{shown}, ... {remaining} more}}"
+    return r
 
 
 def _make_snapshot(value: Any) -> Any:

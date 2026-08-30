@@ -1,6 +1,5 @@
 import io
 import sys
-import traceback
 from pathlib import Path
 from typing import Any
 
@@ -72,7 +71,7 @@ class Runner:
         self._capture = _StdoutCapture(self._on_stdout)
         sys.stdout = self._capture
 
-        self._pyse_print("Pyseu — Python Execution State Explorer")
+        self._pyse_print(self.formatter.format_header())
 
         self.tracer.start(str(path))
 
@@ -92,7 +91,7 @@ class Runner:
 
         if self._failed:
             return 1
-        self._pyse_print("Execution completed successfully.")
+        self._pyse_print(self.formatter.format_success())
         return 0
 
     def _pyse_print(self, text: str):
@@ -113,7 +112,11 @@ class Runner:
         while tb.tb_next:
             tb = tb.tb_next
         lineno = tb.tb_lineno
+        self._pyse_print("────────────────────────────────────────")
         self._pyse_print("EXECUTION ERROR")
+        self._pyse_print("")
         self._pyse_print(f"{exc_type.__name__}: {exc_value}")
         self._pyse_print(f"Line: {lineno}")
+        self._pyse_print("")
         self._pyse_print("Execution failed.")
+        self._pyse_print("────────────────────────────────────────")

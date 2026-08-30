@@ -3,8 +3,6 @@ from typing import Optional
 
 
 class Colors:
-    """ANSI color codes for terminal output."""
-
     GREEN = "\033[32m"
     YELLOW = "\033[33m"
     CYAN = "\033[36m"
@@ -14,8 +12,6 @@ class Colors:
 
 
 class ColorSupport:
-    """Detect and manage terminal color support."""
-
     def __init__(self, force_color: Optional[bool] = None):
         if force_color is not None:
             self._enabled = force_color

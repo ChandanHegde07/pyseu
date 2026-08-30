@@ -19,6 +19,7 @@ class TraceEvent:
     call_name: str = ""
     call_args: dict[str, Any] = field(default_factory=dict)
     return_value: Any = None
+    return_inline: bool = False
     exception: BaseException | None = None
     exception_type: str = ""
     stdout_output: str = ""

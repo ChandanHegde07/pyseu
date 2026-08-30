@@ -179,12 +179,19 @@ class PyseTracer:
             return self._dispatch
 
         func_name = self.frame_call_names.get(frame_id, frame.f_code.co_name)
+        ret_str = _safe_repr(return_value)
 
         if frame_id in self._pending:
             current_locals = self._capture_locals(frame)
             old_state = self.frame_states.get(frame_id, {})
             changes = compute_diff(old_state, current_locals, scope="local")
             self._pending[frame_id].changes = changes
+
+            pending = self._pending[frame_id]
+            if pending.source_line.strip().startswith("return "):
+                pending.return_value = ret_str
+                pending.return_inline = True
+
             self.trace_callback(self._pending.pop(frame_id))
 
         if self._frame_exception.get(frame_id, False):
@@ -200,7 +207,7 @@ class PyseTracer:
                 event_type="return",
                 line_no=frame.f_lineno,
                 source_line=self._get_source_line(frame),
-                return_value=_safe_repr(return_value),
+                return_value=ret_str,
                 call_name=func_name,
                 scope="local",
             )

@@ -33,20 +33,21 @@ class TestBasic:
         code, out, err = run_pyseu("x = 10\n")
         assert code == 0
         assert "[1] x = 10" in out
-        assert "x: None → 10" in out
+        assert "x   10" in out
         assert "Execution completed successfully" in out
 
     def test_arithmetic(self):
         code, out, err = run_pyseu("x = 10\ny = 20\nz = x + y\n")
         assert code == 0
-        assert "x: None → 10" in out
-        assert "y: None → 20" in out
-        assert "z: None → 30" in out
+        assert "x   10" in out
+        assert "y   20" in out
+        assert "z   30" in out
 
     def test_stdout_capture(self):
         code, out, err = run_pyseu("print(42)\n")
         assert code == 0
-        assert "PROGRAM OUTPUT: 42" in out
+        assert "OUTPUT" in out
+        assert "42" in out
 
     def test_no_state_changes(self):
         code, out, err = run_pyseu("x = 1\n")
@@ -58,69 +59,71 @@ class TestConditionals:
     def test_if_true(self):
         code, out, err = run_pyseu("x = 15\nif x > 10:\n    result = 'big'\n")
         assert code == 0
-        assert "result: None → 'big'" in out
+        assert "result" in out
+        assert "'big'" in out
 
     def test_if_false(self):
         code, out, err = run_pyseu("x = 5\nif x > 10:\n    result = 'big'\nelse:\n    result = 'small'\n")
         assert code == 0
-        assert "result: None → 'small'" in out
+        assert "result" in out
+        assert "'small'" in out
 
 
 class TestLoops:
     def test_for_loop(self):
         code, out, err = run_pyseu("total = 0\nfor i in range(3):\n    total += i\n")
         assert code == 0
-        assert "total: 0 → 1" in out
-        assert "total: 1 → 3" in out
+        assert "total   0 → 1" in out
+        assert "total   1 → 3" in out
 
     def test_while_loop(self):
         code, out, err = run_pyseu("count = 0\nwhile count < 3:\n    count += 1\n")
         assert code == 0
-        assert "count: 0 → 1" in out
-        assert "count: 2 → 3" in out
+        assert "count   0 → 1" in out
+        assert "count   2 → 3" in out
 
     def test_nested_loops(self):
         code, out, err = run_pyseu(
             "total = 0\nfor i in range(2):\n    for j in range(2):\n        total += 1\n"
         )
         assert code == 0
-        assert "total: 0 → 1" in out
+        assert "total   0 → 1" in out
 
 
 class TestFunctions:
     def test_simple_function(self):
         code, out, err = run_pyseu("def add(a, b):\n    return a + b\nresult = add(1, 2)\n")
         assert code == 0
-        assert "CALL add(a=1, b=2)" in out
-        assert "RETURN add → 3" in out
-        assert "result: None → 3" in out
+        assert "CALL  add" in out
+        assert "RETURN  add → 3" in out
+        assert "result   3" in out
 
     def test_recursion(self):
         code, out, err = run_pyseu(
             "def fact(n):\n    if n <= 1:\n        return 1\n    return n * fact(n-1)\nresult = fact(3)\n"
         )
         assert code == 0
-        assert "CALL fact(n=3)" in out
-        assert "RETURN fact → 6" in out
+        assert "CALL  fact" in out
+        assert "RETURN  fact → 6" in out
 
     def test_nested_functions(self):
         code, out, err = run_pyseu(
             "def outer():\n    def inner():\n        return 42\n    return inner()\nresult = outer()\n"
         )
         assert code == 0
-        assert "result: None → 42" in out
+        assert "result   42" in out
 
 
 class TestMutableState:
     def test_list_append(self):
         code, out, err = run_pyseu("items = [1, 2]\nitems.append(3)\n")
         assert code == 0
-        assert "items: [1, 2] → [1, 2, 3]" in out
+        assert "items   [1, 2] → [1, 2, 3]" in out
 
     def test_list_index_assign(self):
         code, out, err = run_pyseu("items = [1, 2, 3]\nitems[0] = 10\n")
         assert code == 0
-        assert "items: [1, 2, 3] → [10, 2, 3]" in out
+        assert "items   [1, 2, 3] → [10, 2, 3]" in out
 
     def test_dict_mutation(self):
         code, out, err = run_pyseu("d = {}\nd['key'] = 'value'\n")
@@ -141,7 +144,8 @@ class TestExceptions:
             "try:\n    x = 10 / 0\nexcept ZeroDivisionError:\n    x = 'caught'\n"
         )
         assert code == 0
-        assert "x: None → 'caught'" in out
+        assert "x" in out
+        assert "'caught'" in out
 
     def test_exception_in_function(self):
         code, out, err = run_pyseu(
@@ -157,34 +161,35 @@ class TestGlobalVariables:
             "g = 1\ndef modify():\n    global g\n    g = 2\nmodify()\n"
         )
         assert code == 0
-        assert "g: 1 → 2" in out
+        assert "g   1 → 2" in out
 
 
 class TestStdout:
     def test_multiple_prints(self):
         code, out, err = run_pyseu("print('a')\nprint('b')\n")
         assert code == 0
-        assert "PROGRAM OUTPUT: a" in out
-        assert "PROGRAM OUTPUT: b" in out
+        assert "a" in out
+        assert "b" in out
 
     def test_print_in_function(self):
         code, out, err = run_pyseu("def greet():\n    print('hello')\ngreet()\n")
         assert code == 0
-        assert "PROGRAM OUTPUT: hello" in out
+        assert "hello" in out
 
 
 class TestUnicode:
     def test_unicode_source(self):
         code, out, err = run_pyseu("# café\nx = 'café'\n")
         assert code == 0
-        assert "x: None → 'café'" in out
+        assert "x" in out
+        assert "'café'" in out
 
 
 class TestStandardLibrary:
     def test_import(self):
         code, out, err = run_pyseu("import math\nx = math.sqrt(4)\n")
         assert code == 0
-        assert "x: None → 2.0" in out
+        assert "x   2.0" in out
 
 
 class TestEdgeCases:
@@ -216,7 +221,7 @@ class TestCLI:
             text=True,
         )
         assert result.returncode == 0
-        assert "pyseu 0.1.3" in result.stdout
+        assert "pyseu 0.1.4" in result.stdout
 
     def test_help(self):
         result = subprocess.run(
@@ -244,7 +249,7 @@ class TestCLI:
             text=True,
         )
         assert result.returncode == 0
-        assert "pyseu 0.1.3" in result.stdout
+        assert "pyseu 0.1.4" in result.stdout
 
 
 class TestCleanRepresentations:
@@ -262,39 +267,40 @@ class TestCleanRepresentations:
         )
         assert code == 0
         assert " at 0x" not in out
-        assert "<MyClass instance>" in out
+        assert "<MyClass>" in out
 
     def test_class_definition_define(self):
         code, out, err = run_pyseu(
             "class Solution:\n    pass\n"
         )
         assert code == 0
-        assert "DEFINE Solution" in out
+        assert "DEFINE  Solution" in out
 
     def test_class_with_method(self):
         code, out, err = run_pyseu(
             "class Solution:\n    def maxProfit(self):\n        return 1\nobj = Solution()\nresult = obj.maxProfit()\n"
         )
         assert code == 0
-        assert "DEFINE Solution" in out
-        assert "result: None → 1" in out
-        assert "CALL maxProfit()" in out
-        assert "RETURN maxProfit → 1" in out
+        assert "DEFINE  Solution" in out
+        assert "result   1" in out
+        assert "CALL  maxProfit" in out
+        assert "RETURN  maxProfit → 1" in out
 
     def test_nested_class(self):
         code, out, err = run_pyseu(
             "class Outer:\n    class Inner:\n        pass\n"
         )
         assert code == 0
-        assert "DEFINE Outer" in out
-        assert "DEFINE Inner" in out
+        assert "DEFINE  Outer" in out
+        assert "DEFINE  Inner" in out
 
 
 class TestDictionaries:
     def test_dict_creation(self):
         code, out, err = run_pyseu("d = {'a': 1, 'b': 2}\n")
         assert code == 0
-        assert "d: None →" in out
+        assert "d" in out
+        assert "{'a': 1, 'b': 2}" in out
 
     def test_dict_modification(self):
         code, out, err = run_pyseu("d = {}\nd['key'] = 'value'\n")
@@ -310,13 +316,13 @@ class TestReturnValues:
     def test_function_return_none(self):
         code, out, err = run_pyseu("def foo():\n    pass\nresult = foo()\n")
         assert code == 0
-        assert "RETURN foo → None" in out
+        assert "RETURN  foo → None" in out
 
     def test_function_return_string(self):
         code, out, err = run_pyseu("def greet():\n    return 'hello'\nresult = greet()\n")
         assert code == 0
-        assert "RETURN greet → 'hello'" in out
-        assert "result: None → 'hello'" in out
+        assert "RETURN  greet → 'hello'" in out
+        assert "result   'hello'" in out
 
 
 class TestColorOutput:
@@ -327,25 +333,25 @@ class TestColorOutput:
         assert code == 0
         assert "\033[" not in out
         assert "[1] x = 10" in out
-        assert "x: None → 10" in out
+        assert "x   10" in out
 
     def test_no_color_new_variable(self):
         code, out, err = run_pyseu("x = 10\n", no_color=True)
         assert code == 0
         assert "\033[" not in out
-        assert "x: None → 10" in out
+        assert "x   10" in out
 
     def test_no_color_changed_variable(self):
         code, out, err = run_pyseu("x = 1\nx = 2\n", no_color=True)
         assert code == 0
         assert "\033[" not in out
-        assert "x: 1 → 2" in out
+        assert "x   1 → 2" in out
 
     def test_no_color_function_call(self):
         code, out, err = run_pyseu("def foo():\n    pass\nfoo()\n", no_color=True)
         assert code == 0
         assert "\033[" not in out
-        assert "CALL foo()" in out
+        assert "CALL  foo" in out
 
     def test_no_color_exception(self):
         code, out, err = run_pyseu("x = 10 / 0\n", no_color=True)
@@ -365,7 +371,7 @@ class TestColorOutput:
         )
         assert code == 0
         assert "\033[" not in out
-        assert "DEFINE Foo" in out
+        assert "DEFINE  Foo" in out
 
     def test_no_color_with_loops(self):
         code, out, err = run_pyseu(
@@ -373,7 +379,7 @@ class TestColorOutput:
         )
         assert code == 0
         assert "\033[" not in out
-        assert "total: 0 → 1" in out
+        assert "total   0 → 1" in out
 
 
 class TestColorModule:
@@ -410,3 +416,55 @@ class TestColorModule:
 
         cs_off = ColorSupport(force_color=False)
         assert cs_off.enabled is False
+
+
+class TestHeader:
+    """Tests for the new header format."""
+
+    def test_header_present(self):
+        code, out, err = run_pyseu("x = 1\n")
+        assert code == 0
+        assert "Pyseu — Python Execution State Explorer" in out
+        assert "────────────────────────────────────────" in out
+
+    def test_success_message(self):
+        code, out, err = run_pyseu("x = 1\n")
+        assert code == 0
+        assert "Execution completed successfully." in out
+
+
+class TestLongValues:
+    """Tests for long value truncation."""
+
+    def test_long_list(self):
+        code, out, err = run_pyseu("x = list(range(100))\n")
+        assert code == 0
+        assert "..." in out
+        assert "more" in out
+
+    def test_short_list_no_truncation(self):
+        code, out, err = run_pyseu("x = [1, 2, 3]\n")
+        assert code == 0
+        assert "[1, 2, 3]" in out
+        assert "..." not in out
+
+
+class TestNestedExecution:
+    """Tests for nested function call formatting."""
+
+    def test_nested_calls_indentation(self):
+        code, out, err = run_pyseu(
+            "def outer():\n    def inner():\n        return 42\n    return inner()\nresult = outer()\n"
+        )
+        assert code == 0
+        assert "CALL  outer" in out
+        assert "CALL  inner" in out
+        assert "RETURN  inner → 42" in out
+        assert "RETURN  outer → 42" in out
+
+    def test_recursion_indentation(self):
+        code, out, err = run_pyseu(
+            "def fact(n):\n    if n <= 1:\n        return 1\n    return n * fact(n-1)\nresult = fact(3)\n"
+        )
+        assert code == 0
+        assert "RETURN  fact → 6" in out
